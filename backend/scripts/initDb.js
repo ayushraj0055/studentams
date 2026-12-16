@@ -8,8 +8,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dbDir = path.resolve(__dirname, '../../database');
 
 async function main() {
-  const schemaSql = await fs.readFile(path.join(dbDir, 'schema.sql'), 'utf8');
-  const sampleSql = await fs.readFile(path.join(dbDir, 'sample_data.sql'), 'utf8');
+  const targetDb = env.db.database || 'student_ams_db';
+  let schemaSql = await fs.readFile(path.join(dbDir, 'schema.sql'), 'utf8');
+  let sampleSql = await fs.readFile(path.join(dbDir, 'sample_data.sql'), 'utf8');
+
+  if (targetDb !== 'student_ams_db') {
+    schemaSql = schemaSql.replaceAll('student_ams_db', targetDb);
+    sampleSql = sampleSql.replaceAll('student_ams_db', targetDb);
+  }
 
   const conn = await mysql.createConnection({
     host: env.db.host,
@@ -17,6 +23,7 @@ async function main() {
     user: env.db.user,
     password: env.db.password,
     multipleStatements: true,
+    ...(env.db.ssl ? { ssl: { rejectUnauthorized: false } } : {}),
   });
 
   try {
@@ -26,8 +33,8 @@ async function main() {
     await conn.query(sampleSql);
     console.log('Imported database/sample_data.sql successfully.');
 
-    const [tables] = await conn.query('SHOW TABLES FROM student_ams_db');
-    console.log(`Verified ${tables.length} tables in student_ams_db.`);
+    const [tables] = await conn.query(`SHOW TABLES FROM \`${targetDb.replace(/`/g, '')}\``);
+    console.log(`Verified ${tables.length} tables in ${targetDb}.`);
   } finally {
     await conn.end();
   }

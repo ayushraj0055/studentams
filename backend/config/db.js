@@ -19,6 +19,7 @@ export function getPool() {
       queueLimit: 0,
       namedPlaceholders: false,
       decimalNumbers: true,
+      ...(env.db.ssl ? { ssl: { rejectUnauthorized: false } } : {}),
     });
   }
   return pool;
