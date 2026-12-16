@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -13,13 +15,15 @@ import marksRoutes from './routes/marksRoutes.js';
 import studentRoutes from './routes/studentRoutes.js';
 import timetableRoutes from './routes/timetableRoutes.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
+  app.use(helmet({ contentSecurityPolicy: false }));
   app.use(
     cors({
-      origin: env.clientOrigin,
+      origin: env.clientOrigin === '*' ? true : env.clientOrigin,
       credentials: true,
     })
   );
@@ -51,6 +55,14 @@ export function createApp() {
   app.use('/api/marks', marksRoutes);
   app.use('/api/timetable', timetableRoutes);
   app.use('/api/admin', adminRoutes);
+
+  if (process.env.SERVE_FRONTEND === 'true') {
+    const distDir = path.resolve(__dirname, '../frontend/dist');
+    app.use(express.static(distDir));
+    app.get(/^\/(?!api(?:\/|$)).*/, (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
