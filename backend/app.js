@@ -33,7 +33,10 @@ export function createApp() {
     let mysqlConnected = false;
     let dbError = null;
     try {
-      await testConnection();
+      await Promise.race([
+        testConnection(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('MySQL health check timeout')), 1500)),
+      ]);
       mysqlConnected = true;
     } catch (err) {
       dbError = err.message;

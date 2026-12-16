@@ -17,6 +17,7 @@ export function getPool() {
       waitForConnections: true,
       connectionLimit: env.db.connectionLimit,
       queueLimit: 0,
+      connectTimeout: 3000,
       namedPlaceholders: false,
       decimalNumbers: true,
       ...(env.db.ssl ? { ssl: { rejectUnauthorized: false } } : {}),
